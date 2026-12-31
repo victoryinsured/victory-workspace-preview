@@ -58,6 +58,8 @@ a{color:inherit}
 .body .big svg{width:72px;height:72px}
 .body h2{font-weight:500;font-size:1.5rem;margin:.8rem 0 .3rem}
 .body p{max-width:28rem;line-height:1.55;opacity:.85;margin:0 auto}
+.body:has(iframe){padding:0;display:block;background:#fff}.body iframe{width:100%;height:100%;border:0;display:block;background:#fff}
+body.dragging iframe{pointer-events:none}
 .body a{display:inline-block;margin-top:1.3rem;padding:.75rem 1.3rem;border-radius:999px;background:#C7A574;color:#2a0010;font-weight:600;text-decoration:none}
 .bar{position:absolute;left:0;right:0;bottom:0;height:56px;z-index:100000;display:flex;align-items:center;padding:0 12px;background:rgb(32 10 18/.8);backdrop-filter:blur(22px) saturate(1.3);border-top:1px solid rgb(255 255 255/.12)}
 .mid{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:4px;height:100%}
@@ -176,7 +178,7 @@ const APPS = {
   victory: { label: "Victory Institute", icon: folder(true), kind: "portal", url: mc("mission"), what: "Your Mission Center: your mission, milestones and next step." },
   training: { label: "Training Resources", icon: folder(), kind: "portal", url: pg("/resource-center"), what: "Guides, templates and learning resources for your training." },
   assignments: { label: "Assignments", icon: folder(), kind: "portal", url: pg("/strategic-training"), what: "Your course and its assignments." },
-  simulations: { label: "Claims Simulations", icon: folder(), kind: "ms", url: "claims/" },
+  simulations: { label: "Claims Simulations", icon: folder(), kind: "portal", url: "claims/" },
   coach: { label: "Victory Coach", icon: I.coach, kind: "portal", url: pg("/victory-coach"), what: "Practise with your coach and get feedback on your answers." },
   profile: { label: "Strategic Profile", icon: I.profile, kind: "portal", url: mc("profile"), what: "Your strategic profile: strengths, evidence and story." },
   jobs: { label: "Job Intelligence", icon: I.globe, kind: "portal", url: `${PORTAL}/career-intelligence?tab=opportunities`, what: "Openings matched to your lanes." },
@@ -249,18 +251,27 @@ const renderBar = () => {
     return `<button type="button" class="tbb app${w ? " open" : ""}${w && w.key === f ? " front" : ""}" data-id="${id}" aria-label="${esc(APPS[id].label)}${APPS[id].kind === "ms" ? ", opens in a new tab" : ""}">${APPS[id].icon}<span class="tip">${esc(APPS[id].label)}${APPS[id].kind === "ms" ? " (new tab)" : ""}</span></button>`;
   }).join(""));
 };
-const bodyOf = a => a.kind === "soon"
+const bodyOf = a => a.kind === "portal"
+  ? `<iframe src="${esc(a.url)}" title="${esc(a.label)}" allow="clipboard-write; fullscreen; microphone; camera"></iframe>`
+  : a.kind === "soon"
   ? `<div><div class="big">${a.icon}</div><h2>${esc(a.label)}</h2><p>${esc(a.what)}</p></div>`
   : `<div><div class="big">${a.icon}</div><h2>${esc(a.label)}</h2><p>${esc(a.what)}</p><a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.cta || "Open " + a.label + " in the portal")}</a></div>`;
+/* Each window is built once and then only restyled, so the page inside it never reloads. */
+const placeWin = (w, el) => {
+  el.className = "win" + (w.max ? " max" : "");
+  Object.assign(el.style, w.max ? { left: 0, top: 0, width: "100%", height: "100%" } : { left: w.x + "px", top: w.y + "px", width: w.w + "px", height: w.h + "px" });
+  el.style.zIndex = w.z; el.style.display = w.min ? "none" : "flex";
+  el.querySelector('[data-a="max"]').setAttribute("aria-label", (w.max ? "Restore " : "Maximise ") + APPS[w.id].label);
+};
 const renderWins = () => {
-  document.querySelectorAll(".win").forEach(el => el.remove());
+  document.querySelectorAll(".win").forEach(el => { if (!wins.some(w => String(w.key) === el.dataset.key)) el.remove(); });
   for (const w of wins) {
     const a = APPS[w.id];
+    const have = document.querySelector(`.win[data-key="${w.key}"]`);
+    if (have) { placeWin(w, have); continue; }
     const el = document.createElement("section");
-    el.className = "win" + (w.max ? " max" : "");
+    el.dataset.key = w.key;
     el.setAttribute("role", "dialog"); el.setAttribute("aria-label", a.label);
-    Object.assign(el.style, w.max ? { left: 0, top: 0, width: "100%", height: "100%" } : { left: w.x + "px", top: w.y + "px", width: w.w + "px", height: w.h + "px" });
-    el.style.zIndex = w.z; el.style.display = w.min ? "none" : "flex";
     el.innerHTML = `<div class="tb-title"><span class="ti">${a.icon}</span><span class="tn">${esc(a.label)}</span><button type="button" data-a="min" aria-label="Minimise ${esc(a.label)}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#fff" stroke-width="2"><path d="M5 12h14"/></svg></button><button type="button" data-a="max" aria-label="${w.max ? "Restore" : "Maximise"} ${esc(a.label)}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#fff" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="1"/></svg></button><button type="button" class="x" data-a="close" aria-label="Close ${esc(a.label)}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#fff" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="body">${bodyOf(a)}</div>`;
     el.addEventListener("pointerdown", () => { if (w.key !== frontKey()) { w.z = ++z; el.style.zIndex = w.z; renderBar(); } });
     el.querySelector(".tb-title").addEventListener("dblclick", e => { if (!e.target.closest("button")) { w.max = !w.max; renderAll(); } });
@@ -279,9 +290,11 @@ const renderWins = () => {
         w.y = Math.min(Math.max(m.clientY - sy, 0), innerHeight - 56 - 38);
         el.style.left = w.x + "px"; el.style.top = w.y + "px";
       };
-      const up = () => { removeEventListener("pointermove", move); removeEventListener("pointerup", up); };
+      const up = () => { document.body.classList.remove("dragging"); removeEventListener("pointermove", move); removeEventListener("pointerup", up); };
+      document.body.classList.add("dragging");
       addEventListener("pointermove", move); addEventListener("pointerup", up);
     });
+    placeWin(w, el);
     $("wall").appendChild(el);
   }
 };
@@ -293,8 +306,8 @@ const open = id => {
   const have = wins.find(w => w.id === id);
   if (have) { have.min = false; have.z = ++z; }
   else {
-    const W = Math.min(760, Math.round(innerWidth * 0.6)), H = Math.min(480, Math.round((innerHeight - 56) * 0.65)), s = (wins.length % 6) * 28;
-    wins.push({ key: ++n, id, x: Math.max(110, Math.round((innerWidth - W) / 2) - 60 + s), y: 40 + s, w: W, h: H, z: ++z, min: false, max: false });
+    const W = Math.min(1100, Math.round(innerWidth * 0.72)), H = Math.min(720, Math.round((innerHeight - 56) * 0.82)), s = (wins.length % 6) * 28;
+    wins.push({ key: ++n, id, x: Math.max(110, Math.round((innerWidth - W) / 2) - 60 + s), y: 20 + s, w: W, h: H, z: ++z, min: false, max: false });
   }
   renderAll();
 };
