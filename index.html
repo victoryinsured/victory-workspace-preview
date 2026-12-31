@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Victory Institute virtual workspace</title>
+<meta name="claude:search" content="A clickable prototype of a virtual office workspace: a lock-screen style sign-in with a live clock and a start-your-shift box, then a desktop on a sunset office photo with folder icons, a taskbar, search and movable windows. Like a computer desktop or a workplace simulator.">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;font-family:'DM Sans',system-ui,sans-serif;color:#fff;background:#2a0010}
+button{font:inherit;color:inherit}
+a{color:inherit}
+.hide{display:none!important}
+:focus-visible{outline:3px solid #C7A574;outline-offset:2px}
+
+/* sign-in */
+#lock{position:fixed;inset:0;background:#2a0010 url(lobby.webp) center/cover no-repeat}
+#lock::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,rgb(20 0 8/.35),rgb(20 0 8/0) 60%);pointer-events:none}
+.center{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;align-items:center;padding:13vh 1rem 0;text-align:center;text-shadow:0 2px 18px rgb(0 0 0/.35)}
+.time{font-weight:300;font-size:clamp(3.6rem,9vw,7.5rem);line-height:1;margin:0}
+.date{font-size:clamp(1.1rem,2vw,1.7rem);margin:.6rem 0 0}
+.face{position:relative;margin-top:4.5vh}
+.avatar{width:150px;height:150px;border-radius:50%;border:3px solid rgb(255 255 255/.85);overflow:hidden;display:grid;place-items:center;background:rgb(255 255 255/.14);backdrop-filter:blur(10px);box-shadow:0 10px 40px rgb(0 0 0/.45)}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.cam{position:absolute;right:4px;bottom:6px;width:44px;height:44px;border-radius:50%;border:2px solid #fff;background:#C7A574;color:#2a0010;display:grid;place-items:center;cursor:pointer;box-shadow:0 4px 14px rgb(0 0 0/.4)}
+.name{font-size:2rem;font-weight:500;margin:1rem 0 0}
+.role{font-size:1.15rem;opacity:.9;margin:.2rem 0 0}
+.entry{margin-top:2rem;display:flex;gap:.6rem}
+.box,.go{height:50px;border-radius:6px;border:1.5px solid rgb(255 255 255/.7);background:rgb(20 0 8/.35);backdrop-filter:blur(10px);cursor:pointer}
+.box{width:min(400px,68vw);padding:0 1rem;text-align:left;font-size:1.05rem}
+.go{width:50px;display:grid;place-items:center}
+.box:hover,.go:hover{background:rgb(255 255 255/.12)}
+.note{position:absolute;z-index:1;left:3%;bottom:6%;display:flex;align-items:center;gap:1.1rem;max-width:470px;padding:1rem 1.3rem;border-radius:14px;background:rgb(40 8 18/.55);border:1px solid rgb(255 255 255/.22);backdrop-filter:blur(16px)}
+.note .ni{padding-right:1.1rem;border-right:1px solid rgb(255 255 255/.3);display:flex}
+.note b{font-size:1.1rem;font-weight:600}
+.note p{margin:.25rem 0 0;font-size:.98rem;opacity:.92;line-height:1.35}
+.tag{display:inline-block;margin-left:.5rem;font-size:.7rem;letter-spacing:.06em;padding:.1rem .45rem;border-radius:6px;background:#C7A574;color:#2a0010;vertical-align:middle}
+.tray{position:absolute;z-index:1;right:3%;bottom:7.5%;display:flex;gap:2rem;opacity:.92}
+.tray svg{width:28px;height:28px}
+.preview{position:absolute;z-index:2;top:12px;right:14px;font-size:13px;opacity:.75;text-shadow:0 1px 4px #000}
+@media(max-height:760px){.note{display:none}}
+
+/* desktop */
+#desk{position:fixed;inset:0;user-select:none}
+.wall{position:absolute;inset:0 0 56px 0;background:#2a0010 url(office.webp) center/cover no-repeat}
+.icons{position:absolute;left:10px;top:12px;display:grid;gap:6px;z-index:1}
+.ic{width:96px;padding:8px 4px 6px;border-radius:6px;border:1px solid transparent;background:none;text-align:center;font-size:13.5px;line-height:1.2;text-shadow:0 1px 3px #000,0 0 8px rgb(0 0 0/.7);cursor:default}
+.ic:hover{background:rgb(255 255 255/.1)}
+.ic.sel{background:rgb(255 255 255/.16);border-color:rgb(255 255 255/.3)}
+.ic svg{width:56px;height:48px;display:block;margin:0 auto 5px;filter:drop-shadow(0 2px 3px rgb(0 0 0/.45))}
+.win{position:absolute;display:flex;flex-direction:column;border-radius:10px;overflow:hidden;background:#1c0c13;border:1px solid rgb(255 255 255/.18);box-shadow:0 24px 60px rgb(0 0 0/.55)}
+.win.max{border-radius:0}
+.tb-title{height:38px;flex:none;display:flex;align-items:center;gap:8px;padding-left:12px;background:rgb(40 10 20/.96);border-bottom:1px solid rgb(255 255 255/.1);touch-action:none}
+.tb-title .ti{width:20px;height:20px;display:grid;place-items:center;flex:none}.tb-title .ti svg{width:20px;height:20px}
+.tb-title .tn{flex:1;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb-title button{width:46px;height:38px;border:0;background:none;cursor:pointer;display:grid;place-items:center}
+.tb-title button:hover{background:rgb(255 255 255/.1)}.tb-title button.x:hover{background:#C42B1C}
+.body{flex:1;display:grid;place-items:center;padding:2rem;text-align:center;background:linear-gradient(180deg,#22101a,#160a10)}
+.body .big svg{width:72px;height:72px}
+.body h2{font-weight:500;font-size:1.5rem;margin:.8rem 0 .3rem}
+.body p{max-width:28rem;line-height:1.55;opacity:.85;margin:0 auto}
+.body a{display:inline-block;margin-top:1.3rem;padding:.75rem 1.3rem;border-radius:999px;background:#C7A574;color:#2a0010;font-weight:600;text-decoration:none}
+.bar{position:absolute;left:0;right:0;bottom:0;height:56px;z-index:100000;display:flex;align-items:center;padding:0 12px;background:rgb(32 10 18/.8);backdrop-filter:blur(22px) saturate(1.3);border-top:1px solid rgb(255 255 255/.12)}
+.mid{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:4px;height:100%}
+.tbb{width:44px;height:44px;border-radius:6px;border:0;background:none;display:grid;place-items:center;position:relative;cursor:pointer}
+.tbb:hover,.tbb.open{background:rgb(255 255 255/.1)}
+.tbb.open::after{content:"";position:absolute;bottom:2px;width:6px;height:3px;border-radius:2px;background:rgb(255 255 255/.6)}
+.tbb.front::after{width:16px;background:#C7A574}
+.tbb svg{width:30px;height:30px}.tbb img{width:36px;height:36px;object-fit:contain}
+.tip{position:absolute;bottom:52px;left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .12s .35s;background:rgb(32 10 18/.95);border:1px solid rgb(255 255 255/.2);padding:5px 10px;border-radius:6px;font-size:13px}
+.tbb:hover .tip,.tbb:focus-visible .tip{opacity:1}
+.search{position:relative;margin:0 6px}
+.search input{height:36px;width:210px;border-radius:18px;background:rgb(255 255 255/.1);border:1px solid rgb(255 255 255/.14);color:#fff;padding:0 14px 0 38px;font:400 16px 'DM Sans',system-ui,sans-serif}
+.search input::placeholder{color:rgb(255 255 255/.85)}
+.search>svg{position:absolute;left:13px;top:9px;width:18px;height:18px;pointer-events:none}
+.results{position:absolute;bottom:46px;left:0;width:280px;padding:6px;border-radius:10px;background:rgb(32 10 18/.97);border:1px solid rgb(255 255 255/.18);box-shadow:0 12px 40px rgb(0 0 0/.5)}
+.results button{width:100%;display:flex;align-items:center;gap:10px;padding:7px 8px;border:0;border-radius:6px;background:none;cursor:pointer;text-align:left;font-size:14px}
+.results button:hover,.results button.first{background:rgb(255 255 255/.1)}
+.results svg{width:24px;height:24px;flex:none}.results small{margin-left:auto;opacity:.6}
+.results p{margin:6px 8px;font-size:13.5px;opacity:.8}
+.dtray{margin-left:auto;display:flex;align-items:center;gap:16px}.dtray svg{width:22px;height:22px}
+.clock{text-align:right;font-size:13.5px;line-height:1.35}
+@media(max-width:1100px){.search input{width:150px}.dtray .sys{display:none}}
+@media(max-height:640px){.icons{grid-template-columns:repeat(2,96px)}}
+
+/* phone */
+#phone{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2rem;background:#2a0010 url(office.webp) 30% center/cover}
+#phone::before{content:"";position:absolute;inset:0;background:rgb(30 4 14/.72)}
+#phone>*{position:relative}
+#phone img{width:96px}
+#phone h1{font-weight:500;font-size:1.6rem;margin:1rem 0 .5rem}
+#phone p{opacity:.9;line-height:1.5;max-width:22rem;margin:0}
+#phone a{margin-top:1.6rem;padding:.8rem 1.4rem;border-radius:999px;background:#C7A574;color:#2a0010;font-weight:600;text-decoration:none}
+@media(prefers-reduced-motion:reduce){.tip{transition:none}}
+</style></head>
+<body>
+
+<section id="lock" aria-label="Sign in">
+  <p class="preview">Preview: the live version shows each student's own name and photo.</p>
+  <div class="center">
+    <p class="time" id="lt"></p>
+    <p class="date" id="ld"></p>
+    <div class="face">
+      <div class="avatar" id="av">
+        <svg viewBox="0 0 24 24" width="78" height="78" aria-hidden="true" fill="rgb(255 255 255 / 0.92)"><circle cx="12" cy="8.2" r="4.2"/><path d="M3.8 20.5c.9-4.2 4.2-6.6 8.2-6.6s7.3 2.4 8.2 6.6c.1.5-.3.9-.8.9H4.6c-.5 0-.9-.4-.8-.9z"/></svg>
+      </div>
+      <label class="cam" title="Add a photo (optional)" aria-label="Add a photo">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+        <input type="file" id="pic" accept="image/jpeg,image/png,image/webp" hidden>
+      </label>
+    </div>
+    <h1 class="name" style="font-weight:500">Victory Student</h1>
+    <p class="role">Claims Trainee</p>
+    <div class="entry">
+      <button type="button" class="box" id="start">Press Enter to start your shift</button>
+      <button type="button" class="go" id="start2" aria-label="Start your shift"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+    </div>
+  </div>
+  <aside class="note" aria-label="Practice notice">
+    <span class="ni"><svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M7.5 14h.01M12 14h.01M16.5 14h.01M7.5 17.5h.01M12 17.5h.01M16.5 17.5h.01" stroke-width="2.2"/></svg></span>
+    <div><b>First Shift of the Week</b><span class="tag">Practice</span><p>You have 3 meetings and 12 claims on your workload today.</p></div>
+  </aside>
+  <div class="tray" aria-hidden="true" id="tray1"></div>
+</section>
+
+<section id="desk" class="hide" aria-label="Desktop">
+  <div class="wall" id="wall"><nav class="icons" id="icons" aria-label="Desktop icons"></nav></div>
+  <div class="bar">
+    <div class="mid" id="mid">
+      <button type="button" class="tbb" id="startbtn" aria-label="Victory Institute"><img src="crest.webp" alt=""><span class="tip">Victory Institute</span></button>
+      <div class="search" id="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+        <input id="q" placeholder="Search" aria-label="Search your apps" autocomplete="off">
+        <div class="results hide" id="res" role="listbox" aria-label="Apps"></div>
+      </div>
+    </div>
+    <div class="dtray"><span id="tray2" style="display:flex;gap:16px"></span><div class="clock"><div id="ct"></div><div id="cd"></div></div></div>
+  </div>
+</section>
+
+<section id="phone" class="hide" aria-label="Open on a computer">
+  <img src="crest.webp" alt="Victory Institute">
+  <h1>Your workspace opens on a computer</h1>
+  <p>The virtual workspace is built for a full screen. Please log on from a desktop or laptop to start your shift.</p>
+  <a href="https://portal.vicstudents.com/mission-center?view=mission" target="_blank" rel="noopener">Go to Mission Center</a>
+</section>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="fb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E9A93A"/><stop offset="1" stop-color="#B9771A"/></linearGradient>
+<linearGradient id="ff" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE7A3"/><stop offset=".55" stop-color="#F7C95A"/><stop offset="1" stop-color="#E3A834"/></linearGradient>
+<linearGradient id="fs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<linearGradient id="cg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8B1E3F"/><stop offset="1" stop-color="#4A0A22"/></linearGradient>
+<linearGradient id="gl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F5D58C"/><stop offset="1" stop-color="#B07D2B"/></linearGradient>
+<linearGradient id="ol" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#28A8EA"/><stop offset="1" stop-color="#0A5FB4"/></linearGradient>
+<linearGradient id="wd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#41A5EE"/><stop offset="1" stop-color="#185ABD"/></linearGradient>
+<linearGradient id="tm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7B83EB"/><stop offset="1" stop-color="#4B53BC"/></linearGradient>
+</defs></svg>
+
+<script>
+{
+const PORTAL = "https://portal.vicstudents.com";
+const mc = v => `${PORTAL}/mission-center?view=${v}`;
+const pg = p => `${PORTAL}/mission-center?view=page&path=${encodeURIComponent(p)}`;
+const folder = c => `<svg viewBox="0 0 64 52" aria-hidden="true"><path d="M3 8.5A3.5 3.5 0 016.5 5h16.2c1 0 1.9.4 2.6 1.1L29 10h28.5A3.5 3.5 0 0161 13.5V44a3 3 0 01-3 3H6a3 3 0 01-3-3z" fill="url(#fb)"/><rect x="8" y="12" width="46" height="26" rx="1.5" fill="#FBF7EE" transform="rotate(-2 31 25)"/><rect x="10" y="14" width="44" height="24" rx="1.5" fill="#fff"/><path d="M2 21.5A3.5 3.5 0 015.5 18h53A3.5 3.5 0 0162 21.5l-1.2 22.3A3.5 3.5 0 0157.3 47H6.7a3.5 3.5 0 01-3.5-3.2z" fill="url(#ff)"/><path d="M3.5 19.5h57" stroke="url(#fs)" stroke-width="1.4"/><path d="M3.4 44.5h57.2" stroke="#B9771A" stroke-opacity=".35"/>${c ? '<image href="crest.webp" x="22" y="23" width="20" height="20"/>' : ''}</svg>`;
+const I = {
+  coach: `<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="7" width="38" height="28" rx="8" fill="url(#cg)" stroke="#C7A574" stroke-width="1.5"/><path d="M14 35l-2 8 9-8" fill="#4A0A22" stroke="#C7A574" stroke-width="1.5" stroke-linejoin="round"/><circle cx="16" cy="21" r="2.4" fill="#F3D9A4"/><circle cx="24" cy="21" r="2.4" fill="#F3D9A4"/><circle cx="32" cy="21" r="2.4" fill="#F3D9A4"/></svg>`,
+  profile: `<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="5" width="36" height="38" rx="5" fill="#F3ECE1" stroke="#C7A574" stroke-width="1.5"/><circle cx="24" cy="18" r="6" fill="#8B1E3F"/><path d="M13 36c1.5-6 6-9 11-9s9.5 3 11 9z" fill="#8B1E3F"/></svg>`,
+  globe: `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19" fill="url(#gl)"/><g fill="none" stroke="#5A1028" stroke-width="2"><circle cx="24" cy="24" r="19"/><ellipse cx="24" cy="24" rx="8" ry="19"/><path d="M5 24h38M8 14h32M8 34h32"/></g></svg>`,
+  resume: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 4h20l10 10v30H10z" fill="#fff"/><path d="M30 4v10h10" fill="#E7DCCB"/><rect x="6" y="20" width="22" height="18" rx="3" fill="#8B1E3F"/><text x="17" y="34" font-family="Georgia,serif" font-size="13" font-weight="700" fill="#F3D9A4" text-anchor="middle">R</text><path d="M32 22h5M32 28h5M32 34h5" stroke="#B9A88C" stroke-width="2"/></svg>`,
+  tracker: `<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="6" width="36" height="36" rx="5" fill="#2F6B4F"/><path d="M6 18h36M6 30h36M18 6v36M30 6v36" stroke="#CFE7D9" stroke-width="1.6"/><path d="M12 36l8-9 7 5 9-13" fill="none" stroke="#F3D9A4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  interview: `<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="8" width="40" height="28" rx="4" fill="#B8572F"/><rect x="9" y="13" width="30" height="18" rx="2" fill="#F7E3D3"/><rect x="21" y="36" width="6" height="5" fill="#8E3F20"/><rect x="14" y="41" width="20" height="3" rx="1.5" fill="#8E3F20"/><path d="M24 16a3.5 3.5 0 013.5 3.5v3a3.5 3.5 0 01-7 0v-3A3.5 3.5 0 0124 16z" fill="#B8572F"/></svg>`,
+  outlook: `<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="6" width="40" height="36" rx="6" fill="url(#ol)"/><rect x="10" y="15" width="28" height="19" rx="2.5" fill="#fff"/><path d="M10.8 16.5L24 26l13.2-9.5" fill="none" stroke="#0A5FB4" stroke-width="2.4" stroke-linejoin="round"/></svg>`,
+  word: `<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="6" width="40" height="36" rx="6" fill="url(#wd)"/><path d="M14 12h14l7 7v18H14z" fill="#fff"/><path d="M28 12v7h7" fill="#CFE3FA"/><path d="M18 23h13M18 27.5h13M18 32h9" stroke="#185ABD" stroke-width="2" stroke-linecap="round"/></svg>`,
+  teams: `<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="6" width="40" height="36" rx="6" fill="url(#tm)"/><circle cx="19" cy="18" r="4.5" fill="#fff"/><path d="M10.5 33c.8-5 4.3-8 8.5-8s7.7 3 8.5 8z" fill="#fff"/><circle cx="31" cy="19.5" r="3.6" fill="#E3E5FB"/><path d="M27.5 33c.3-4.6 2.3-6.8 5.5-6.8s5.6 2.2 6 6.8z" fill="#E3E5FB"/></svg>`,
+};
+const APPS = {
+  victory: { label: "Victory Institute", icon: folder(true), kind: "portal", url: mc("mission"), what: "Your Mission Center: your mission, milestones and next step." },
+  training: { label: "Training Resources", icon: folder(), kind: "portal", url: pg("/resource-center"), what: "Guides, templates and learning resources for your training." },
+  assignments: { label: "Assignments", icon: folder(), kind: "portal", url: pg("/strategic-training"), what: "Your course and its assignments." },
+  simulations: { label: "Claims Simulations", icon: folder(), kind: "soon", what: "Claims simulations are on their way. When they are ready, they will open from this folder." },
+  coach: { label: "Victory Coach", icon: I.coach, kind: "portal", url: pg("/victory-coach"), what: "Practise with your coach and get feedback on your answers." },
+  profile: { label: "Strategic Profile", icon: I.profile, kind: "portal", url: mc("profile"), what: "Your strategic profile: strengths, evidence and story." },
+  jobs: { label: "Job Intelligence", icon: I.globe, kind: "portal", url: `${PORTAL}/career-intelligence?tab=opportunities`, what: "Openings matched to your lanes." },
+  resume: { label: "Resume Studio", icon: I.resume, kind: "portal", url: mc("resume"), what: "Build your master résumé and tailor it for every job." },
+  tracker: { label: "Job Tracker", icon: I.tracker, kind: "portal", url: mc("tracker"), what: "Every job you have saved and applied to, in one place." },
+  interview: { label: "Interview Lab", icon: I.interview, kind: "portal", url: pg("/star-builder"), what: "Build and rehearse your interview answers." },
+  outlook: { label: "Outlook", icon: I.outlook, kind: "ms", url: "https://outlook.office.com/mail/" },
+  word: { label: "Word", icon: I.word, kind: "ms", url: "https://www.office.com/launch/word" },
+  teams: { label: "Microsoft Teams", icon: I.teams, kind: "ms", url: "https://teams.microsoft.com/" },
+};
+const DESK = ["victory", "training", "assignments", "simulations", "teams", "coach"];
+const BAR = ["profile", "jobs", "outlook", "word", "teams", "resume", "tracker", "interview", "coach"];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const $ = id => document.getElementById(id);
+
+/* clock: the viewer's own time and zone */
+const tick = () => {
+  const n = new Date();
+  const t = n.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  $("lt").textContent = t; $("ct").textContent = t;
+  $("ld").textContent = n.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+  $("cd").textContent = n.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+  setTimeout(tick, (60 - n.getSeconds()) * 1000 - n.getMilliseconds() + 50);
+};
+tick();
+
+const trayIcons = `<svg class="sys" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="7" r="1.2"/><path d="M7.5 9.5l4.5 1 4.5-1M12 10.5v3.5l-2.5 4.5M12 14l2.5 4.5"/></svg><svg class="sys" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"><path d="M2 9a15 15 0 0120 0M5 12.5a10 10 0 0114 0M8.5 16a5 5 0 017 0"/><circle cx="12" cy="19.5" r=".8" fill="#fff"/></svg><svg class="sys" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11"/></svg><svg class="sys" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6"><rect x="2" y="7" width="18" height="10" rx="2"/><rect x="4" y="9" width="12" height="6" fill="#fff"/><path d="M22 10v4"/></svg>`;
+$("tray1").innerHTML = trayIcons; $("tray2").innerHTML = trayIcons;
+
+/* photo: shown in this browser only, never sent anywhere */
+$("pic").addEventListener("change", e => {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  const img = document.createElement("img");
+  img.alt = ""; img.src = URL.createObjectURL(f);
+  $("av").replaceChildren(img);
+});
+
+/* which screen */
+const phoneQ = matchMedia("(max-width: 767px)");
+let onDesk = location.hash === "#desktop";
+const show = () => {
+  const phone = phoneQ.matches;
+  $("phone").classList.toggle("hide", !phone);
+  $("lock").classList.toggle("hide", phone || onDesk);
+  $("desk").classList.toggle("hide", phone || !onDesk);
+  if (!phone && !onDesk) $("start").focus();
+};
+phoneQ.addEventListener("change", show);
+addEventListener("hashchange", () => { onDesk = location.hash === "#desktop"; show(); });
+const begin = () => { onDesk = true; history.replaceState(null, "", "#desktop"); show(); };
+$("start").addEventListener("click", begin);
+$("start2").addEventListener("click", begin);
+show();
+
+/* desktop */
+const wins = [];
+let z = 10, n = 0;
+const frontKey = () => { const v = wins.filter(w => !w.min); return v.length ? v.reduce((a, b) => a.z > b.z ? a : b).key : null; };
+let selected = null;
+const renderIcons = () => {
+  $("icons").innerHTML = DESK.map(id => `<button type="button" class="ic${selected === id ? " sel" : ""}" data-id="${id}" title="${APPS[id].kind === "ms" ? esc(APPS[id].label) + " (opens in a new tab)" : "Double-click to open " + esc(APPS[id].label)}">${APPS[id].icon}${esc(APPS[id].label)}</button>`).join("");
+};
+const renderBar = () => {
+  document.querySelectorAll(".mid .app").forEach(b => b.remove());
+  const f = frontKey();
+  $("startbtn").classList.toggle("open", wins.some(w => w.id === "victory"));
+  $("mid").insertAdjacentHTML("beforeend", BAR.map(id => {
+    const w = wins.find(x => x.id === id);
+    return `<button type="button" class="tbb app${w ? " open" : ""}${w && w.key === f ? " front" : ""}" data-id="${id}" aria-label="${esc(APPS[id].label)}${APPS[id].kind === "ms" ? ", opens in a new tab" : ""}">${APPS[id].icon}<span class="tip">${esc(APPS[id].label)}${APPS[id].kind === "ms" ? " (new tab)" : ""}</span></button>`;
+  }).join(""));
+};
+const bodyOf = a => a.kind === "soon"
+  ? `<div><div class="big">${a.icon}</div><h2>${esc(a.label)}</h2><p>${esc(a.what)}</p></div>`
+  : `<div><div class="big">${a.icon}</div><h2>${esc(a.label)}</h2><p>${esc(a.what)}</p><a href="${esc(a.url)}" target="_blank" rel="noopener">Open ${esc(a.label)} in the portal</a></div>`;
+const renderWins = () => {
+  document.querySelectorAll(".win").forEach(el => el.remove());
+  for (const w of wins) {
+    const a = APPS[w.id];
+    const el = document.createElement("section");
+    el.className = "win" + (w.max ? " max" : "");
+    el.setAttribute("role", "dialog"); el.setAttribute("aria-label", a.label);
+    Object.assign(el.style, w.max ? { left: 0, top: 0, width: "100%", height: "100%" } : { left: w.x + "px", top: w.y + "px", width: w.w + "px", height: w.h + "px" });
+    el.style.zIndex = w.z; el.style.display = w.min ? "none" : "flex";
+    el.innerHTML = `<div class="tb-title"><span class="ti">${a.icon}</span><span class="tn">${esc(a.label)}</span><button type="button" data-a="min" aria-label="Minimise ${esc(a.label)}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#fff" stroke-width="2"><path d="M5 12h14"/></svg></button><button type="button" data-a="max" aria-label="${w.max ? "Restore" : "Maximise"} ${esc(a.label)}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#fff" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="1"/></svg></button><button type="button" class="x" data-a="close" aria-label="Close ${esc(a.label)}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#fff" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="body">${bodyOf(a)}</div>`;
+    el.addEventListener("pointerdown", () => { if (w.key !== frontKey()) { w.z = ++z; el.style.zIndex = w.z; renderBar(); } });
+    el.querySelector(".tb-title").addEventListener("dblclick", e => { if (!e.target.closest("button")) { w.max = !w.max; renderAll(); } });
+    el.querySelector(".tb-title").addEventListener("click", e => {
+      const b = e.target.closest("button"); if (!b) return;
+      if (b.dataset.a === "min") w.min = true;
+      if (b.dataset.a === "max") w.max = !w.max;
+      if (b.dataset.a === "close") wins.splice(wins.indexOf(w), 1);
+      renderAll();
+    });
+    el.querySelector(".tb-title").addEventListener("pointerdown", e => {
+      if (w.max || e.target.closest("button")) return;
+      const sx = e.clientX - w.x, sy = e.clientY - w.y;
+      const move = m => {
+        w.x = Math.min(Math.max(m.clientX - sx, -w.w + 120), innerWidth - 120);
+        w.y = Math.min(Math.max(m.clientY - sy, 0), innerHeight - 56 - 38);
+        el.style.left = w.x + "px"; el.style.top = w.y + "px";
+      };
+      const up = () => { removeEventListener("pointermove", move); removeEventListener("pointerup", up); };
+      addEventListener("pointermove", move); addEventListener("pointerup", up);
+    });
+    $("wall").appendChild(el);
+  }
+};
+const renderAll = () => { renderWins(); renderBar(); };
+const open = id => {
+  const a = APPS[id];
+  closeSearch();
+  if (a.kind === "ms") { const l = document.createElement("a"); l.href = a.url; l.target = "_blank"; l.rel = "noopener noreferrer"; document.body.appendChild(l); l.click(); l.remove(); return; }
+  const have = wins.find(w => w.id === id);
+  if (have) { have.min = false; have.z = ++z; }
+  else {
+    const W = Math.min(760, Math.round(innerWidth * 0.6)), H = Math.min(480, Math.round((innerHeight - 56) * 0.65)), s = (wins.length % 6) * 28;
+    wins.push({ key: ++n, id, x: Math.max(110, Math.round((innerWidth - W) / 2) - 60 + s), y: 40 + s, w: W, h: H, z: ++z, min: false, max: false });
+  }
+  renderAll();
+};
+const toggle = id => {
+  const w = wins.find(x => x.id === id);
+  if (w && !w.min && w.key === frontKey()) { w.min = true; renderAll(); } else open(id);
+};
+$("icons").addEventListener("click", e => { const b = e.target.closest(".ic"); if (b) { selected = b.dataset.id; renderIcons(); document.querySelector(`.ic[data-id="${selected}"]`).focus(); } });
+$("icons").addEventListener("dblclick", e => { const b = e.target.closest(".ic"); if (b) open(b.dataset.id); });
+$("icons").addEventListener("keydown", e => { const b = e.target.closest(".ic"); if (b && e.key === "Enter") { e.preventDefault(); open(b.dataset.id); } });
+$("wall").addEventListener("pointerdown", e => { if (e.target === $("wall")) { selected = null; renderIcons(); } });
+$("mid").addEventListener("click", e => { const b = e.target.closest(".app"); if (b) toggle(b.dataset.id); });
+$("startbtn").addEventListener("click", () => toggle("victory"));
+
+/* search */
+const results = () => {
+  const q = $("q").value.trim().toLowerCase();
+  const list = Object.entries(APPS).filter(([, a]) => !q || a.label.toLowerCase().includes(q));
+  $("res").innerHTML = list.length
+    ? list.map(([id, a], i) => `<button type="button" role="option" data-id="${id}" class="${i === 0 && q ? "first" : ""}">${a.icon}${esc(a.label)}${a.kind === "ms" ? "<small>New tab</small>" : ""}</button>`).join("")
+    : `<p>No app called “${esc($("q").value.trim())}”.</p>`;
+  $("res").classList.remove("hide");
+  return list;
+};
+const closeSearch = () => { $("res").classList.add("hide"); $("q").value = ""; };
+$("q").addEventListener("focus", results);
+$("q").addEventListener("input", results);
+$("q").addEventListener("keydown", e => {
+  if (e.key === "Enter") { const l = results(); if (l[0] && $("q").value.trim()) open(l[0][0]); }
+  if (e.key === "Escape") { closeSearch(); $("q").blur(); }
+});
+$("res").addEventListener("click", e => { const b = e.target.closest("button"); if (b) open(b.dataset.id); });
+addEventListener("pointerdown", e => { if (!e.target.closest("#search")) $("res").classList.add("hide"); });
+
+renderIcons(); renderBar();
+}
+</script>
+</body></html>
