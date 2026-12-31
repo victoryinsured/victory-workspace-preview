@@ -176,7 +176,7 @@ const APPS = {
   victory: { label: "Victory Institute", icon: folder(true), kind: "portal", url: mc("mission"), what: "Your Mission Center: your mission, milestones and next step." },
   training: { label: "Training Resources", icon: folder(), kind: "portal", url: pg("/resource-center"), what: "Guides, templates and learning resources for your training." },
   assignments: { label: "Assignments", icon: folder(), kind: "portal", url: pg("/strategic-training"), what: "Your course and its assignments." },
-  simulations: { label: "Claims Simulations", icon: folder(), kind: "soon", what: "Claims simulations are on their way. When they are ready, they will open from this folder." },
+  simulations: { label: "Claims Simulations", icon: folder(), kind: "portal", url: "claims/", cta: "Open Claims Practice", what: "Practise handling real-world claims, step by step." },
   coach: { label: "Victory Coach", icon: I.coach, kind: "portal", url: pg("/victory-coach"), what: "Practise with your coach and get feedback on your answers." },
   profile: { label: "Strategic Profile", icon: I.profile, kind: "portal", url: mc("profile"), what: "Your strategic profile: strengths, evidence and story." },
   jobs: { label: "Job Intelligence", icon: I.globe, kind: "portal", url: `${PORTAL}/career-intelligence?tab=opportunities`, what: "Openings matched to your lanes." },
@@ -251,7 +251,7 @@ const renderBar = () => {
 };
 const bodyOf = a => a.kind === "soon"
   ? `<div><div class="big">${a.icon}</div><h2>${esc(a.label)}</h2><p>${esc(a.what)}</p></div>`
-  : `<div><div class="big">${a.icon}</div><h2>${esc(a.label)}</h2><p>${esc(a.what)}</p><a href="${esc(a.url)}" target="_blank" rel="noopener">Open ${esc(a.label)} in the portal</a></div>`;
+  : `<div><div class="big">${a.icon}</div><h2>${esc(a.label)}</h2><p>${esc(a.what)}</p><a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.cta || "Open " + a.label + " in the portal")}</a></div>`;
 const renderWins = () => {
   document.querySelectorAll(".win").forEach(el => el.remove());
   for (const w of wins) {
@@ -302,10 +302,11 @@ const toggle = id => {
   const w = wins.find(x => x.id === id);
   if (w && !w.min && w.key === frontKey()) { w.min = true; renderAll(); } else open(id);
 };
-$("icons").addEventListener("click", e => { const b = e.target.closest(".ic"); if (b) { selected = b.dataset.id; renderIcons(); document.querySelector(`.ic[data-id="${selected}"]`).focus(); } });
+const select = id => { selected = id; document.querySelectorAll(".ic").forEach(el => el.classList.toggle("sel", el.dataset.id === id)); };
+$("icons").addEventListener("click", e => { const b = e.target.closest(".ic"); if (b) select(b.dataset.id); });
 $("icons").addEventListener("dblclick", e => { const b = e.target.closest(".ic"); if (b) open(b.dataset.id); });
 $("icons").addEventListener("keydown", e => { const b = e.target.closest(".ic"); if (b && e.key === "Enter") { e.preventDefault(); open(b.dataset.id); } });
-$("wall").addEventListener("pointerdown", e => { if (e.target === $("wall")) { selected = null; renderIcons(); } });
+$("wall").addEventListener("pointerdown", e => { if (e.target === $("wall")) select(null); });
 $("mid").addEventListener("click", e => { const b = e.target.closest(".app"); if (b) toggle(b.dataset.id); });
 $("startbtn").addEventListener("click", () => toggle("victory"));
 
